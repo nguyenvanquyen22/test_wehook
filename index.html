@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <title>Webhook Monitor</title>
+
+  <style>
+    body {
+      font-family: Inter, system-ui, monospace;
+      background: #020617;
+      color: #e5e7eb;
+      padding: 24px;
+    }
+
+    h1 {
+      margin-bottom: 16px;
+      font-size: 22px;
+    }
+
+    .log {
+      background: #020617;
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 18px;
+      border-left: 4px solid #38bdf8;
+      box-shadow: 0 0 0 1px #1e293b;
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .badge {
+      background: #1e40af;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: bold;
+      text-transform: uppercase;
+    }
+
+    .time {
+      color: #94a3b8;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    .section {
+      margin-top: 14px;
+    }
+
+    .section-title {
+      font-size: 13px;
+      color: #38bdf8;
+      margin-bottom: 6px;
+    }
+
+    pre {
+      background: #020617;
+      border: 1px solid #1e293b;
+      border-radius: 8px;
+      padding: 12px;
+      font-size: 13px;
+      white-space: pre-wrap;
+    }
+
+    .file {
+      background: #020617;
+      border: 1px dashed #38bdf8;
+      border-radius: 8px;
+      padding: 10px;
+      margin-top: 8px;
+      font-size: 13px;
+    }
+
+    img {
+      max-width: 240px;
+      margin-top: 8px;
+      border-radius: 6px;
+      display: block;
+    }
+
+    a {
+      color: #38bdf8;
+      text-decoration: none;
+      margin-right: 10px;
+    }
+
+    .empty {
+      color: #94a3b8;
+      font-style: italic;
+    }
+  </style>
+</head>
+
+<body>
+
+<h1>📡 Webhook Monitor</h1>
+<div id="logs">Waiting for webhook...</div>
+
+<script>
+
+function formatTime(input) {
+  if (!input) return "-";
+
+  const d = new Date(input);
+  if (isNaN(d.getTime())) return input;
+
+  // ➕ cộng 7 giờ (UTC+7)
+  const vn = new Date(d.getTime() + 7 * 60 * 60 * 1000);
+
+  const pad = n => String(n).padStart(2, "0");
+
+  return `${pad(vn.getUTCDate())}/${pad(vn.getUTCMonth() + 1)}/${vn.getUTCFullYear()} `
+       + `${pad(vn.getUTCHours())}:${pad(vn.getUTCMinutes())}:${pad(vn.getUTCSeconds())}`;
+}
+
+
+async function loadLogs() {
+  const container = document.getElementById("logs");
+
+  try {
+    const res = await fetch("/webhook/logs", { cache: "no-store" });
+    const data = await res.json();
+
+    container.innerHTML = "";
+
+    if (!data.logs || data.logs.length === 0) {
+      container.innerHTML = `<div class="empty">No webhook received yet.</div>`;
+      return;
+    }
+
+    [...data.logs].forEach(log => {
+      const div = document.createElement("div");
+      div.className = "log";
+
+      div.innerHTML = `
+        <div class="header">
+          <div class="badge">${log.type}</div>
+          <div class="time">
+            ${formatTime(log.time)} <span style="opacity:.6"></span>
+          </div>
+        </div>
+      `;
+
+      if (log.form) {
+        div.innerHTML += `
+          <div class="section">
+            <div class="section-title">Form Data</div>
+            <pre>${JSON.stringify(log.form, null, 2)}</pre>
+          </div>
+        `;
+      }
+
+      if (log.data) {
+        div.innerHTML += `
+          <div class="section">
+            <div class="section-title">JSON Payload</div>
+            <pre>${JSON.stringify(log.data, null, 2)}</pre>
+          </div>
+        `;
+      }
+
+      if (Array.isArray(log.files)) {
+        div.innerHTML += `<div class="section"><div class="section-title">Files</div></div>`;
+
+        log.files.forEach(f => {
+          div.innerHTML += `
+            <div class="file">
+              📄 <b>${f.original_name}</b><br>
+              Type: ${f.content_type}<br>
+              Size: ${Math.round(f.size / 1024)} KB<br>
+              <a href="${f.url}" target="_blank">⬇ Download</a>
+              <a href="${f.url}" target="_blank">👀 View</a>
+              ${f.type === "image" ? `<img src="${f.url}">` : ""}
+            </div>
+          `;
+        });
+      }
+
+      container.appendChild(div);
+    });
+
+  } catch (e) {
+    container.innerHTML = `<div class="empty">Cannot load webhook logs</div>`;
+    console.error(e);
+  }
+}
+
+loadLogs();
+setInterval(loadLogs, 1500);
+</script>
+
+</body>
+</html>
