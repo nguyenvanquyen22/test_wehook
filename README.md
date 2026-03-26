@@ -107,6 +107,21 @@ brew install ngrok/ngrok/ngrok
 ngrok http 8000
 ```
 
+### Lấy và cấu hình Authtoken (bắt buộc lần đầu)
+
+1. Đăng ký tài khoản miễn phí tại **https://dashboard.ngrok.com/signup**
+2. Vào **https://dashboard.ngrok.com/get-started/your-authtoken**
+3. Copy token (dạng `2abc...xyz_...`)
+4. Chạy lệnh sau để lưu token vào máy:
+
+```bash
+ngrok config add-authtoken <token-của-bạn>
+```
+
+> Chỉ cần làm **1 lần duy nhất** trên mỗi máy. Token được lưu vào file config của ngrok, không cần nhập lại.
+
+---
+
 Sau khi chạy, ngrok hiển thị URL dạng:
 
 ```
